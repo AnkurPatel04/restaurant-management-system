@@ -136,7 +136,10 @@ export const StoreContextProvider = (props) => {
 
     if (storedToken) {
       settoken(storedToken);
-      loadCart(storedToken);
+      // loadCart(storedToken);
+      if (localStorage.getItem("role") === "USER")     {
+        loadCart(storedToken);
+      }
       fetchFoodLIst(storedToken); // ✅ pass token
     } else {
       fetchFoodLIst(); // or still fetch public

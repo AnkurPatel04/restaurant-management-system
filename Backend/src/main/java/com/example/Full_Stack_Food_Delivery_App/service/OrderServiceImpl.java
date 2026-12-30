@@ -137,8 +137,12 @@ public class OrderServiceImpl implements OrderService {
         order.setOrderStatus(status);
         OrderEntity saved = orderRepository.save(order);
         // 🔥 Broadcast status update
-        messagingTemplate.convertAndSend("/topic/orders", convertToResponse(saved));
-
+        // messagingTemplate.convertAndSend("/topic/orders", convertToResponse(saved));
+        try {
+                messagingTemplate.convertAndSend("/topic/orders", convertToResponse(saved));
+        } catch (Exception e) {
+                System.err.println("WebSocket broadcast failed: " + e.getMessage());
+        }
         return convertToResponse(saved);
     }
     @Override

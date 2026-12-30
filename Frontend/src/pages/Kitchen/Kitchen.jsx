@@ -14,12 +14,22 @@ export default function Kitchen() {
 
   const updateStatus = async (id, nextStatus) => {
     try {
+      // await axios.put(
+      //   `${import.meta.env.VITE_API_URL}/api/orders/${id}/status?status=${nextStatus}`,
+      //   {},
+      //   {
+      //     headers: {
+      //       Authorization: `Bearer ${token}`,
+      //     },
+      //   }
+      // );
+      const currentToken = localStorage.getItem("token");
       await axios.put(
         `${import.meta.env.VITE_API_URL}/api/orders/${id}/status?status=${nextStatus}`,
         {},
         {
           headers: {
-            Authorization: `Bearer ${token}`,
+            Authorization: `Bearer ${currentToken}`,
           },
         }
       );
@@ -59,8 +69,10 @@ export default function Kitchen() {
 
   fetchOrders();
 
-  // 🔥 WebSocket
-  const socket = new WebSocket("ws://localhost:8080/ws");
+  // 🔥 WebSocket //
+  // const socket = new WebSocket("ws://localhost:8080/ws");
+  const wsUrl = import.meta.env.VITE_API_URL.replace(/^http/, "ws") + "/ws";
+  const socket = new WebSocket(wsUrl);
 
   const stompClient = new Client({
     webSocketFactory: () => socket,
