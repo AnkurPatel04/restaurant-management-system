@@ -7,7 +7,8 @@ import { toast } from "react-toastify";
 import { StoreContext } from "../../context/StoreContext";
 
 const Login = () => {
-  const { settoken, loadCart } = useContext(StoreContext);
+  // const { settoken, loadCart } = useContext(StoreContext);
+  const { settoken, loadCart, fetchFoodLIst } = useContext(StoreContext);
   const navigate = useNavigate();
   const [data, setdata] = useState({
     email: "",
@@ -41,25 +42,54 @@ const Login = () => {
         localStorage.setItem("userEmail", reaponse.data.email);
         localStorage.setItem("userId", reaponse.data.userId);
         localStorage.setItem("role", reaponse.data.role);
-        localStorage.setItem("restaurantId", reaponse.data.restaurantId);
 
-      
-          const role = reaponse.data.role;
-        if (role === "USER") {
-          await loadCart(reaponse.data.token);
+        
+        // localStorage.setItem("restaurantId", reaponse.data.restaurantId);
+        if (reaponse.data.restaurantId) {
+          localStorage.setItem("restaurantId", reaponse.data.restaurantId);
+        } else {
+          const existingRestaurantId = localStorage.getItem("restaurantId");
+          if (existingRestaurantId === "null" || existingRestaurantId === "undefined") {
+            localStorage.removeItem("restaurantId");
+          }
         }
 
+        //   const role = reaponse.data.role;
+        // if (role === "USER") {
+        //   await loadCart(reaponse.data.token);
+        // }
+        //
+        //
+        // if (role === "USER") {
+        //   await loadCart(reaponse.data.token);
+        //   navigate("/"); 
+        // } else if (role === "RESTAURANT_ADMIN") {
+        //   navigate("/admin/dashboard");  
+        // } else if (role === "CHEF") {
+        //   navigate("/kitchen");
+        // } else {
+        //   navigate("/");
+        // }
 
-  if (role === "USER") {
-    await loadCart(reaponse.data.token);
-    navigate("/"); 
-  } else if (role === "RESTAURANT_ADMIN") {
-    navigate("/admin/dashboard");  
-  } else if (role === "CHEF") {
-    navigate("/kitchen");
-  } else {
-    navigate("/");
-  }
+        const role = reaponse.data.role;
+        if (role === "USER") {
+          try {
+            const activeRestaurantId = localStorage.getItem("restaurantId");
+            if (activeRestaurantId && activeRestaurantId !== "null" && activeRestaurantId !== "undefined") {
+              await loadCart(reaponse.data.token);
+            }
+          } catch (cartErr) {
+            console.log("Cart load skipped or failed:", cartErr);
+          }
+          await fetchFoodLIst(reaponse.data.token);
+          navigate(localStorage.getItem("tableNo") ? "/explore-food" : "/");
+        } else if (role === "RESTAURANT_ADMIN") {
+          navigate("/admin/dashboard");
+        } else if (role === "CHEF") {
+          navigate("/kitchen");
+        } else {
+          navigate("/");
+        }
 
       } else {
         toast.error("Login failed. Please try again.");

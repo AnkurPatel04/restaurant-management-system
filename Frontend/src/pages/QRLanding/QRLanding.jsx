@@ -1,9 +1,12 @@
-import React, { useEffect } from "react";
+// import React, { useEffect } from "react";
+import React, { useContext, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { StoreContext } from "../../context/StoreContext";
 
 const QRLanding = () => {
   const { restaurantId, tableNumber } = useParams();
   const navigate = useNavigate();
+  const { fetchFoodLIst } = useContext(StoreContext);
 
   useEffect(() => {
     // save QR data
@@ -15,6 +18,8 @@ const QRLanding = () => {
     if (!token) {
       navigate("/login");
     } else {
+      // navigate("/explore-food");
+      fetchFoodLIst(token);
       navigate("/explore-food");
     }
   }, []);

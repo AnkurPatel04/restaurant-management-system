@@ -6,7 +6,7 @@ import { toast } from "react-toastify";
 export const StoreContext = createContext([]);
 
 const API = import.meta.env.VITE_API_URL;
-const restaurantId = localStorage.getItem("restaurantId");
+// const restaurantId = localStorage.getItem("restaurantId");
 // inside StoreContext component
 
 export const StoreContextProvider = (props) => {
@@ -16,6 +16,23 @@ export const StoreContextProvider = (props) => {
   const [token, settoken] = useState(""); //in this relode site set token to " "
 
   const navigate = useNavigate();
+
+  const getValidRestaurantId = async () => {
+    const storedId = localStorage.getItem("restaurantId");
+    if (storedId && storedId !== "null" && storedId !== "undefined") {
+      return storedId;
+    }
+    try {
+      const res = await axios.get(`${API}/api/restaurants`);
+      if (Array.isArray(res.data) && res.data.length > 0 && res.data[0].id) {
+        localStorage.setItem("restaurantId", res.data[0].id);
+        return res.data[0].id;
+      }
+    } catch (err) {
+      console.error("Failed to fetch default restaurant", err);
+    }
+    return null;
+  };
 
   const increseQuantity = async (foodId) => {
     const token = localStorage.getItem("token");
@@ -36,15 +53,26 @@ export const StoreContextProvider = (props) => {
       [foodId]: (prevQuantities[foodId] || 0) + 1,
     }));
 
+    // await axios.post(
+    //   `${API}/api/cart`,
+    //   {
+    //     foodId,
+    //     tableNo,
+    //     restaurantId,
+    //   },
+    //   { headers: { Authorization: `Bearer ${token}` } }
+    // );
+    const restaurantId = await getValidRestaurantId();
+    if (!restaurantId) return;
     await axios.post(
-  `${API}/api/cart`,
-  {
-    foodId,
-    tableNo,
-    restaurantId,
-  },
-  { headers: { Authorization: `Bearer ${token}` } }
-);
+      `${API}/api/cart`,
+      {
+        foodId,
+        tableNo,
+        restaurantId,
+      },
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
   };
 
   const decreaseQuantity = async (foodId) => {
@@ -53,14 +81,25 @@ export const StoreContextProvider = (props) => {
       [foodId]: prevQuantities[foodId] > 0 ? prevQuantities[foodId] - 1 : 0,
     }));
 
+    // await axios.post(
+    //   `${API}/api/cart/remove`,
+    //   {
+    //     foodId,
+    //     restaurantId,
+    //   },
+    //   { headers: { Authorization: `Bearer ${token}` } }
+    // );
+    const authToken = localStorage.getItem("token") || token;
+    const restaurantId = await getValidRestaurantId();
+    if (!restaurantId) return;
     await axios.post(
-  `${API}/api/cart/remove`,
-  {
-    foodId,
-    restaurantId,
-  },
-  { headers: { Authorization: `Bearer ${token}` } }
-);
+      `${API}/api/cart/remove`,
+      {
+        foodId,
+        restaurantId,
+      },
+      { headers: { Authorization: `Bearer ${authToken}` } }
+    );
   };
   //   const removeItem = (foodId) => {
   //     setquantities((prevQuantities) => {
@@ -73,10 +112,22 @@ export const StoreContextProvider = (props) => {
     try {
       const token = localStorage.getItem("token");
 
+      // const response = await axios.post(
+      //
+      //   `${API}/api/cart/remove/all`,
+      //   { foodId ,restaurantId},
+      //   {
+      //     headers: {
+      //       Authorization: `Bearer ${token}`,
+      //     },
+      //   },
+      // );
+      const restaurantId = await getValidRestaurantId();
+      if (!restaurantId) return;
+
       const response = await axios.post(
-     
         `${API}/api/cart/remove/all`,
-        { foodId ,restaurantId},
+        { foodId, restaurantId },
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -91,10 +142,16 @@ export const StoreContextProvider = (props) => {
   };
 
   const loadCart = async (token) => {
+    // const response = await axios.get(
+    //   `${API}/api/cart/${restaurantId}`,
+    //   { headers: { Authorization: `Bearer ${token}` } }
+    // );
+    const restaurantId = await getValidRestaurantId();
+    if (!restaurantId) return;
     const response = await axios.get(
-  `${API}/api/cart/${restaurantId}`,
-  { headers: { Authorization: `Bearer ${token}` } }
-);
+      `${API}/api/cart/${restaurantId}`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
     setquantities(response.data.items);
   };
 
@@ -103,11 +160,20 @@ export const StoreContextProvider = (props) => {
     // console.log("Restaurant ID:", restaurantId); // Debugging line
     try {
       // const response = await axios.get("http://localhost:8080/api/foods/getAll");
-      const response = await axios.get(`${API}/api/foods/restaurant/${restaurantId}`, {
-  headers: {
-    Authorization: `Bearer ${token1}`,
-  },
-});
+      // const response = await axios.get(`${API}/api/foods/restaurant/${restaurantId}`, {
+      //   headers: {
+      //     Authorization: `Bearer ${token1}`,
+      //   },
+      // });
+      const restaurantId = await getValidRestaurantId();
+      if (!restaurantId) return;
+      const config = token1
+        ? { headers: { Authorization: `Bearer ${token1}` } }
+        : {};
+      const response = await axios.get(
+        `${API}/api/foods/restaurant/${restaurantId}`,
+        config
+      );
 // console.log("API call made to fetch food list"); // Debugging line
 // console.log("API Response:", response); // Debugging line
 
@@ -146,6 +212,17 @@ export const StoreContextProvider = (props) => {
     }
   }, []);
 
+  // const contextVaule = {
+  //   foodList,
+  //   quantities,
+  //   setquantities,
+  //   increseQuantity,
+  //   decreaseQuantity,
+  //   removeItem,
+  //   token,
+  //   settoken,
+  //   loadCart,
+  // };
   const contextVaule = {
     foodList,
     quantities,
@@ -156,6 +233,8 @@ export const StoreContextProvider = (props) => {
     token,
     settoken,
     loadCart,
+    fetchFoodLIst,
+    getValidRestaurantId,
   };
   return (
     <StoreContext.Provider value={contextVaule}>

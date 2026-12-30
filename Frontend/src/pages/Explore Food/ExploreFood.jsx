@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from "react";
+// import React, { useEffect, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
+import { StoreContext } from "../../context/StoreContext";
 import { Link, useNavigate } from "react-router-dom";
 import FoodDisplay from "../../components/FoodDisplay/FoodDisplay";
 import "./ExploreFood.css";
@@ -15,7 +17,8 @@ const ExploreFood = () => {
   const [loading, setLoading] = useState(true);
 
 
-  const restaurantId = localStorage.getItem("restaurantId");
+  // const restaurantId = localStorage.getItem("restaurantId");
+  const { fetchFoodLIst, getValidRestaurantId } = useContext(StoreContext);
   // const tableNo = localStorage.getItem("tableNo");
 
   useEffect(() => {
@@ -31,13 +34,25 @@ const ExploreFood = () => {
       navigate("/login");
       return;
     }
-    fetchCart(token);
+    // fetchCart(token);
+    const initExplore = async () => {
+      const activeRestaurantId = await getValidRestaurantId();
+      await fetchFoodLIst(token);
+      await fetchCart(token, activeRestaurantId);
+    };
+    initExplore();
   }, [navigate]);
 
   // 🔥 Table Modal State
 
-  const fetchCart = async (token) => {
+  // const fetchCart = async (token) => {
+  const fetchCart = async (token, activeRestaurantId) => {
     try {
+      const restaurantId = activeRestaurantId || (await getValidRestaurantId());
+      if (!restaurantId) {
+        toast.error("Restaurant not selected");
+        return;
+      }
       const res = await axios.get(
         `${import.meta.env.VITE_API_URL}/api/cart/${restaurantId}`,
         {
@@ -74,6 +89,11 @@ const ExploreFood = () => {
 
     try {
       const token = localStorage.getItem("token");
+      const restaurantId = await getValidRestaurantId();
+      if (!restaurantId) {
+        toast.error("Restaurant not selected");
+        return;
+      }
 
       await axios.put(
         `${import.meta.env.VITE_API_URL}/api/tables/${restaurantId}/occupy/${tableNo}`,
@@ -155,7 +175,7 @@ const ExploreFood = () => {
 
           {/* Category Pills */}
           <div className="category-scroll-wrapper">
-            {[
+            {/* {[
               "All",
               "Starters",
               "Main Course",
@@ -163,6 +183,20 @@ const ExploreFood = () => {
               "Burgers",
               "Desserts",
               "Drinks",
+            ].map((cat) => ( */}
+            {[
+              "All",
+              "Pizza",
+              "Burger",
+              "Biryani",
+              "Rolls",
+              "Main Courses",
+              "Subji",
+              "Roti",
+              "Soups & Salads",
+              "Butter Milk",
+              "Beverages",
+              "Ice Cream",
             ].map((cat) => (
               <button
                 key={cat}
