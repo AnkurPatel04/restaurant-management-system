@@ -45,8 +45,10 @@ public class SecurityConfig {
                         // 1. Allow all CORS pre-flight requests
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
-                        // 2. Public Authentication & Account Recovery & Error Handling
+                        // 2. Public Authentication, Health Checks & Error Handling
                         .requestMatchers(
+                                "/",
+                                "/health",
                                 "/error",
                                 "/api/login",
                                 "/api/register",
@@ -72,61 +74,62 @@ public class SecurityConfig {
                         .requestMatchers("/api/main-admin/**").hasRole("MAIN_ADMIN")
 
                         // 7. Restaurant Admin - Staff Management
-                        .requestMatchers("/api/admin/**").hasAnyRole("RESTAURANT_ADMIN", "ADMIN")
+                        .requestMatchers("/api/admin/**").hasAnyRole("MAIN_ADMIN", "RESTAURANT_ADMIN", "ADMIN")
 
                         // 8. Food & Menu Management (Admin Only)
-                        .requestMatchers(HttpMethod.POST, "/api/foods/add").hasAnyRole("RESTAURANT_ADMIN", "ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/foods/update/**").hasAnyRole("RESTAURANT_ADMIN", "ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/foods/delete/**").hasAnyRole("RESTAURANT_ADMIN", "ADMIN")
-                        .requestMatchers(HttpMethod.PATCH, "/api/foods/status/**").hasAnyRole("RESTAURANT_ADMIN", "ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/images/upload").hasAnyRole("RESTAURANT_ADMIN", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/foods/add").hasAnyRole("MAIN_ADMIN", "RESTAURANT_ADMIN", "ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/foods/update/**").hasAnyRole("MAIN_ADMIN", "RESTAURANT_ADMIN", "ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/foods/delete/**").hasAnyRole("MAIN_ADMIN", "RESTAURANT_ADMIN", "ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/foods/status/**").hasAnyRole("MAIN_ADMIN", "RESTAURANT_ADMIN", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/images/upload").hasAnyRole("MAIN_ADMIN", "RESTAURANT_ADMIN", "ADMIN")
 
                         // 9. Coupon Management (Admin Only)
-                        .requestMatchers(HttpMethod.POST, "/api/coupons/create").hasAnyRole("RESTAURANT_ADMIN", "ADMIN")
-                        .requestMatchers(HttpMethod.PATCH, "/api/coupons/**").hasAnyRole("RESTAURANT_ADMIN", "ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/coupons/**").hasAnyRole("RESTAURANT_ADMIN", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/coupons/create").hasAnyRole("MAIN_ADMIN", "RESTAURANT_ADMIN", "ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/coupons/**").hasAnyRole("MAIN_ADMIN", "RESTAURANT_ADMIN", "ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/coupons/**").hasAnyRole("MAIN_ADMIN", "RESTAURANT_ADMIN", "ADMIN")
 
                         // 10. Coupon Usage (Public list, Authenticated apply)
                         .requestMatchers(HttpMethod.GET, "/api/coupons/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/coupons/apply").authenticated()
 
                         // 11. Table Structure Configuration (Admin Only)
-                        .requestMatchers(HttpMethod.POST, "/api/tables").hasAnyRole("RESTAURANT_ADMIN", "ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/tables/**").hasAnyRole("RESTAURANT_ADMIN", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/tables").hasAnyRole("MAIN_ADMIN", "RESTAURANT_ADMIN", "ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/tables/**").hasAnyRole("MAIN_ADMIN", "RESTAURANT_ADMIN", "ADMIN")
 
                         // 12. Table Occupancy (Dine-in customers, Waiters, Admins)
-                        .requestMatchers(HttpMethod.PUT, "/api/tables/*/occupy/**", "/api/tables/**/occupy/**")
-                        .hasAnyRole("USER", "WAITER", "CASHIER", "RESTAURANT_ADMIN", "ADMIN")
+                        // .requestMatchers(HttpMethod.PUT, "/api/tables/*/occupy/**", "/api/tables/**/occupy/**")
+                        .requestMatchers(HttpMethod.PUT, "/api/tables/*/occupy/**")
+                        .hasAnyRole("USER", "WAITER", "CASHIER", "MAIN_ADMIN", "RESTAURANT_ADMIN", "ADMIN")
 
                         // Table Update (Capacity / specs - Admin Only)
-                        .requestMatchers(HttpMethod.PUT, "/api/tables/**").hasAnyRole("RESTAURANT_ADMIN", "ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/tables/**").hasAnyRole("MAIN_ADMIN", "RESTAURANT_ADMIN", "ADMIN")
 
                         // Table List for Restaurant (Admin, Waiter, Cashier)
                         .requestMatchers(HttpMethod.GET, "/api/tables/**")
-                        .hasAnyRole("RESTAURANT_ADMIN", "ADMIN", "WAITER", "CASHIER")
+                        .hasAnyRole("MAIN_ADMIN", "RESTAURANT_ADMIN", "ADMIN", "WAITER", "CASHIER")
 
                         // 13. Kitchen Display System (KDS - Chefs, Admins)
                         .requestMatchers(HttpMethod.GET, "/api/orders/kitchen/**")
-                        .hasAnyRole("CHEF", "RESTAURANT_ADMIN", "ADMIN")
+                        .hasAnyRole("MAIN_ADMIN", "CHEF", "RESTAURANT_ADMIN", "ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/orders/*/status")
-                        .hasAnyRole("CHEF", "WAITER", "RESTAURANT_ADMIN", "ADMIN")
+                        .hasAnyRole("MAIN_ADMIN", "CHEF", "WAITER", "RESTAURANT_ADMIN", "ADMIN")
 
                         // 14. Booking Analytics & Admin Reports
                         .requestMatchers(HttpMethod.GET, "/api/bookings/all", "/api/bookings/date/**")
-                        .hasAnyRole("RESTAURANT_ADMIN", "ADMIN")
+                        .hasAnyRole("MAIN_ADMIN", "RESTAURANT_ADMIN", "ADMIN")
 
                         // 15. Customer Table Bookings
                         .requestMatchers("/api/bookings/**").authenticated()
 
                         // 16. Shopping Cart
-                        .requestMatchers("/api/cart/**").hasAnyRole("USER", "RESTAURANT_ADMIN", "ADMIN")
+                        .requestMatchers("/api/cart/**").hasAnyRole("USER", "MAIN_ADMIN", "RESTAURANT_ADMIN", "ADMIN")
 
                         // 17. Orders Management
                         // Restaurant-wide order monitoring & cancellation
                         .requestMatchers(HttpMethod.GET, "/api/orders/restaurant/**")
-                        .hasAnyRole("RESTAURANT_ADMIN", "ADMIN", "CASHIER", "WAITER")
+                        .hasAnyRole("MAIN_ADMIN", "RESTAURANT_ADMIN", "ADMIN", "CASHIER", "WAITER")
                         .requestMatchers(HttpMethod.DELETE, "/api/orders/**")
-                        .hasAnyRole("RESTAURANT_ADMIN", "ADMIN")
+                        .hasAnyRole("MAIN_ADMIN", "RESTAURANT_ADMIN", "ADMIN")
 
                         // Customer & Table Orders (Placing orders, bill payment, view order, invoice)
                         .requestMatchers("/api/orders/**").authenticated()
